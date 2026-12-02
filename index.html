@@ -61,6 +61,11 @@
   .search-bar input{width:100%;padding:13px 18px;font-size:16px;font-family:inherit;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);box-shadow:0 2px 8px rgba(10,22,51,.04)}
   .search-bar input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
   .no-results{display:none;text-align:center;color:var(--muted);font-size:16px;padding:30px 0 10px}
+  /* Category tabs */
+  .cat-tabs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:0 auto 30px}
+  .cat-tab{background:#fff;color:var(--navy);border:2px solid var(--navy);font-weight:700;padding:8px 18px;border-radius:20px;font-size:14.5px;cursor:pointer;font-family:inherit;transition:background .2s,color .2s,border-color .2s}
+  .cat-tab:hover{background:var(--navy2);color:#fff}
+  .cat-tab.active{background:var(--navy);color:var(--gold);border-color:var(--gold)}
   /* Details modal */
   .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,22,51,.65);z-index:1000;align-items:center;justify-content:center;padding:20px}
   .modal-overlay.open{display:flex}
@@ -128,6 +133,7 @@
     <div class="search-bar">
       <input type="search" id="product-search" placeholder="Search ebooks by title, topic or category…" aria-label="Search ebooks">
     </div>
+    <div class="cat-tabs" id="category-tabs" role="tablist" aria-label="Filter ebooks by category"></div>
     <div class="grid" id="product-grid"></div>
     <p class="no-results" id="no-results">No ebooks match your search. Try a different title, topic or category.</p>
   </div>
@@ -189,19 +195,38 @@
   // ADD YOUR BOOKS HERE: append a new block to PRODUCTS after the last one, comma after the previous block
   const PRODUCTS = [
     { title: "The AI Website to AdSense Playbook", desc: "Build a free website with AI and get it AdSense-ready — 33 pages, 10 chapters, an 8-prompt toolkit and a 30-day action plan.", category: "Business & Money", price: 12, oldPrice: 0, cover: "ebook-cover.png", link: "https://vaultifystore.gumroad.com/l/ai-website-playbook", pages: 33, badge: "Bestseller", featured: true, added: "2026-11-29", includes: ["33 pages, 10 chapters", "8 ready-to-use AI prompts", "30-day action plan", "Instant PDF download"] },
-    { title: "Locked In: The 30-Day Discipline Playbook", desc: "A 30-day, day-by-day system to kill excuses, build unbreakable discipline and finish what you start.", category: "Self-Discipline", price: 9, oldPrice: 0, cover: "locked-in-cover.png", link: "https://vaultifystore.gumroad.com/l/vueobg", pages: 55, badge: "New", featured: false, added: "2026-12-02", includes: ["55 pages", "The 5 rules of discipline", "30 day-by-day missions", "Morning & evening routines", "Tracking grid", "Instant PDF download"] }
+    { title: "Locked In: The 30-Day Discipline Playbook", desc: "A 30-day, day-by-day system to kill excuses, build unbreakable discipline and finish what you start.", category: "Self-Discipline", price: 9, oldPrice: 0, cover: "locked-in-cover.png", link: "https://vaultifystore.gumroad.com/l/vueobg", pages: 55, badge: "New", featured: false, added: "2026-12-02", includes: ["55 pages", "The 5 rules of discipline", "30 day-by-day missions", "Morning & evening routines", "Tracking grid", "Instant PDF download"] },
+    { title: "Coloring Fun for Kids: Cute Animals & Friends", desc: "24 cute printable coloring pages for ages 3-8 — big bold outlines, one friendly picture per page, print at home and color today.", category: "Kids & Family", price: 6, oldPrice: 0, cover: "coloring-cover.png", link: "https://vaultifystore.gumroad.com/l/qgivon", pages: 25, badge: "New", featured: false, added: "2026-12-02", includes: ["24 coloring pages", "Cute animals, unicorn, dinosaur & more", "Thick bold outlines — easy for little hands", "One picture per page", "A4 printable PDF", "Instant download"] }
   ];
 
   function money(n){ return "$" + Number(n).toFixed(2); }
+
+  let activeCategory = "All";
+
+  function buildTabs(){
+    const tabs = document.getElementById("category-tabs");
+    const categories = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+    tabs.innerHTML = categories.map(c =>
+      `<button class="cat-tab${c === activeCategory ? " active" : ""}" type="button" role="tab" data-category="${c}">${c}</button>`
+    ).join("");
+    tabs.querySelectorAll(".cat-tab").forEach(btn => {
+      btn.addEventListener("click", function(){
+        activeCategory = this.dataset.category;
+        tabs.querySelectorAll(".cat-tab").forEach(b => b.classList.toggle("active", b === this));
+        renderProducts(document.getElementById("product-search").value);
+      });
+    });
+  }
 
   function renderProducts(filter){
     const grid = document.getElementById("product-grid");
     const noResults = document.getElementById("no-results");
     const q = (filter || "").trim().toLowerCase();
     const sorted = [...PRODUCTS].sort((a,b) => (b.featured - a.featured) || (a.added < b.added ? 1 : -1));
-    const visible = q
-      ? sorted.filter(p => (p.title + " " + p.desc + " " + p.category).toLowerCase().includes(q))
-      : sorted;
+    const visible = sorted.filter(p =>
+      (activeCategory === "All" || p.category === activeCategory) &&
+      (!q || (p.title + " " + p.desc + " " + p.category).toLowerCase().includes(q))
+    );
     noResults.style.display = visible.length === 0 ? "block" : "none";
     grid.innerHTML = visible.map(p => `
       <article class="card">
@@ -251,6 +276,7 @@
   document.getElementById("details-modal").addEventListener("click", function(e){ if(e.target === this) closeDetails(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeDetails(); });
 
+  buildTabs();
   renderProducts();
 </script>
 
